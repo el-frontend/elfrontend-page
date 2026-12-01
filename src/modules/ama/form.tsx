@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { ArrowUpRight, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useLang } from "@/modules/v4/context/lang-context";
 import { submitQuestion } from "./actions";
-import { inboxPath, QUESTION_LIMIT } from "./constants";
+import { QUESTION_LIMIT } from "./constants";
 
 const copy = {
   es: {
@@ -15,7 +14,7 @@ const copy = {
     label: "Tu pregunta (obligatoria)",
     placeholder: "¿Qué te gustaría preguntarme?",
     privacy: "El envío es anónimo. Evita incluir datos que no quieras que aparezcan en redes.",
-    send: "Enviar pregunta", pending: "Enviando…", inbox: "Bandeja privada",
+    send: "Enviar pregunta", pending: "Enviando…",
     sent: "¡Recibí tu pregunta! Gracias por enviarla.",
     invalid: "Escribe una pregunta de hasta 400 caracteres.",
     challenge: "Completa la verificación e inténtalo de nuevo.",
@@ -27,7 +26,7 @@ const copy = {
     label: "Your question (required)",
     placeholder: "What would you like to ask?",
     privacy: "Submissions are anonymous. Leave out any details you wouldn't want shared on social media.",
-    send: "Send question", pending: "Sending…", inbox: "Private inbox",
+    send: "Send question", pending: "Sending…",
     sent: "I got your question. Thanks for sending it!",
     invalid: "Write a question of up to 400 characters.",
     challenge: "Complete the verification and try again.",
@@ -81,9 +80,6 @@ export function AmaForm() {
           </button>
           <p role="status" className="text-sm font-medium text-(--v4-acc-text)">{result && t[result]}</p>
         </form>
-        <Link href={inboxPath} className="inline-flex items-center gap-1 border-t border-(--v4-line) pt-4 text-sm text-(--v4-muted) hover:text-(--v4-fg)">
-          {t.inbox} <ArrowUpRight aria-hidden size={14} />
-        </Link>
       </section>
     </main>
   );
