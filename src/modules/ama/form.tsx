@@ -9,7 +9,7 @@ import { QUESTION_LIMIT } from "./constants";
 
 const copy = {
   es: {
-    title: "Pregúntame lo que quieras.",
+    title: "Pregunta lo que quieras",
     intro: "Frontend, IA, carrera o algo que te dé curiosidad. Le voy a echar un vistazo y puede que responda en redes.",
     label: "Tu pregunta (obligatoria)",
     placeholder: "¿Qué te gustaría preguntarme?",
