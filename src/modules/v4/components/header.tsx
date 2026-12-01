@@ -11,7 +11,7 @@ const iconButton =
   "inline-flex size-11 items-center justify-center rounded-full border border-(--v4-line) bg-(--v4-s1) text-(--v4-fg) transition-colors hover:border-(--v4-acc) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--v4-acc)";
 
 export function Header() {
-  const { t, toggleLang } = useLang();
+  const { lang, t, toggleLang } = useLang();
   const { resolvedTheme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -21,6 +21,7 @@ export function Header() {
     { href: "/blog", label: t.navBlog },
     { href: "/#talks", label: t.navTalks },
     { href: "/#projects", label: t.navProjects },
+    { href: "/ama", label: lang === "es" ? "Pregúntame" : "Ask me" },
   ];
 
   return (
@@ -34,7 +35,7 @@ export function Header() {
         <span aria-hidden className="ml-0.5 inline-block size-[9px] rounded-[2px] bg-(--v4-acc)" />
       </Link>
 
-      <nav aria-label={t.navAria} className="hidden gap-1.5 text-sm font-medium md:flex">
+      <nav aria-label={t.navAria} className="hidden gap-1.5 text-sm font-medium lg:flex">
         {links.map((l) => (
           <Link
             key={l.href}
@@ -77,7 +78,7 @@ export function Header() {
           aria-label={menuOpen ? t.menuClose : t.menuOpen}
           aria-expanded={menuOpen}
           aria-controls="v4-mobile-menu"
-          className="inline-flex size-11 items-center justify-center rounded-full bg-(--v4-acc) text-(--v4-acc-ink) md:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-full bg-(--v4-acc) text-(--v4-acc-ink) lg:hidden"
         >
           {menuOpen ? <X aria-hidden className="size-[18px]" /> : <Menu aria-hidden className="size-[18px]" />}
         </button>
@@ -87,7 +88,7 @@ export function Header() {
         <nav
           id="v4-mobile-menu"
           aria-label={t.navAria}
-          className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col rounded-3xl border border-(--v4-line) bg-(--v4-s1) p-2 shadow-xl md:hidden"
+          className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col rounded-3xl border border-(--v4-line) bg-(--v4-s1) p-2 shadow-xl lg:hidden"
         >
           {[...links, { href: "https://youtube.com/@ElFrontend", label: t.subscribe }].map((l) => (
             <Link

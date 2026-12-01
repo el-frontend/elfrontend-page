@@ -42,3 +42,16 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 - [Turso](https://turso.io)
 - [Migrations](https://turso.tech/blog/database-migrations-with-geni)
+## Preguntas anónimas (`/ama`)
+
+Aplica la migración `migrations/1796136000_ama_questions.up.sql` a la base de datos
+Turso y configura las variables de `env.example`. Genera la clave de la bandeja
+con `openssl rand -hex 32` y guárdala en `AMA_ADMIN_KEY`. La bandeja está en
+`/ama/inbox` y solicita esa clave. Los enlaces que llegan por correo abren la
+pregunta correspondiente después de iniciar sesión.
+
+En producción, configura la clave pública y el secreto de Turnstile para el
+dominio de la web. En desarrollo local puedes omitir ambas claves. Configura
+`RESEND_API_KEY` con el dominio de envío `elfrontend.com` verificado y
+`NEXT_PUBLIC_APP_URL` con el origen público de la web. Si Resend falla,
+la pregunta permanece guardada en la bandeja y el servidor registra el error.
