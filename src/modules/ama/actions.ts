@@ -59,8 +59,17 @@ export async function submitQuestion(_: Submission, data: FormData): Promise<Sub
       sql: "INSERT INTO ama_questions (id, question, created_at) VALUES (?, ?, ?)",
       args: [id, question.data, new Date().toISOString()],
     });
-  } catch {
-    console.error("AMA question could not be saved", id);
+  } catch (error) {
+    const code = error instanceof Error && "code" in error && typeof error.code === "string"
+      ? error.code
+      : "UNKNOWN";
+    const missingTable = error instanceof Error && error.message.includes("no such table: ama_questions");
+    console.error("AMA question could not be saved", {
+      id,
+      code,
+      reason: missingTable ? "AMA_MIGRATION_REQUIRED" :
+        process.env.TURSO_DATABASE_URL?.trim() ? "DATABASE_WRITE_FAILED" : "TURSO_DATABASE_URL_MISSING",
+    });
     return "error";
   }
 
