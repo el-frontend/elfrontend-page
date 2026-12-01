@@ -1,0 +1,16 @@
+{
+  "name": "elfrontend-ama",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "AMA_DB",
+      "database_name": "elfrontend-ama",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
