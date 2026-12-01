@@ -8,18 +8,40 @@ import { SITE_URL } from "@/lib/metadata";
 import { inboxPath, QUESTION_LIMIT } from "./constants";
 import { adminKey, closeAmaSession, matchesSecret, openAmaSession } from "./session";
 
-type Submission = "sent" | "invalid" | "challenge" | "error" | null;
+type ChallengeFailure = "challenge" | "challengeUnavailable";
+type Submission = "sent" | "invalid" | ChallengeFailure | "error" | null;
 
-async function verifyTurnstile(token: FormDataEntryValue | null) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return process.env.NODE_ENV === "development" && !process.env.NEXT_PUBLIC_TURNSTILE_KEY;
-  if (typeof token !== "string" || !token || token.length > 2048) return false;
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body: new URLSearchParams({ secret, response: token }),
-    signal: AbortSignal.timeout(5000),
-  });
-  return response.ok && (await response.json()).success === true;
+async function checkTurnstile(token: FormDataEntryValue | null): Promise<ChallengeFailure | null> {
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === "development" && !process.env.NEXT_PUBLIC_TURNSTILE_KEY) return null;
+    console.error("AMA Turnstile: TURNSTILE_SECRET_KEY is missing");
+    return "challengeUnavailable";
+  }
+  if (typeof token !== "string" || !token || token.length > 2048) return "challenge";
+
+  try {
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: new URLSearchParams({ secret, response: token }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      console.error("AMA Turnstile: Siteverify returned HTTP", response.status);
+      return "challengeUnavailable";
+    }
+    const verdict: { success?: boolean; "error-codes"?: string[] } = await response.json();
+    if (verdict.success === true) return null;
+
+    const codes = verdict["error-codes"] ?? [];
+    console.warn("AMA Turnstile: Siteverify rejected the request", codes);
+    return codes.some((code) => ["missing-input-secret", "invalid-input-secret", "internal-error"].includes(code))
+      ? "challengeUnavailable"
+      : "challenge";
+  } catch {
+    console.error("AMA Turnstile: Siteverify request failed");
+    return "challengeUnavailable";
+  }
 }
 
 export async function submitQuestion(_: Submission, data: FormData): Promise<Submission> {
@@ -27,10 +49,11 @@ export async function submitQuestion(_: Submission, data: FormData): Promise<Sub
   const question = z.string().max(QUESTION_LIMIT).trim().min(1).safeParse(raw);
   if (!question.success) return "invalid";
 
+  const challengeFailure = await checkTurnstile(data.get("cf-turnstile-response"));
+  if (challengeFailure) return challengeFailure;
+
   const id = randomUUID();
   try {
-    if (!(await verifyTurnstile(data.get("cf-turnstile-response")))) return "challenge";
-
     const { turso } = await import("@/server/db/client");
     await turso.execute({
       sql: "INSERT INTO ama_questions (id, question, created_at) VALUES (?, ?, ?)",

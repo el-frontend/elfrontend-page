@@ -17,7 +17,8 @@ const copy = {
     send: "Enviar pregunta", pending: "Enviando…",
     sent: "¡Recibí tu pregunta! Gracias por enviarla.",
     invalid: "Escribe una pregunta de hasta 400 caracteres.",
-    challenge: "Completa la verificación e inténtalo de nuevo.",
+    challenge: "La verificación no se pudo validar. Inténtalo con la nueva verificación.",
+    challengeUnavailable: "La verificación no está disponible en este momento. Inténtalo más tarde.",
     error: "No se pudo guardar la pregunta. Inténtalo de nuevo.",
   },
   en: {
@@ -29,7 +30,8 @@ const copy = {
     send: "Send question", pending: "Sending…",
     sent: "I got your question. Thanks for sending it!",
     invalid: "Write a question of up to 400 characters.",
-    challenge: "Complete the verification and try again.",
+    challenge: "Verification failed. Complete the new check and try again.",
+    challengeUnavailable: "Verification is currently unavailable. Please try again later.",
     error: "Your question couldn't be saved. Please try again.",
   },
 };
@@ -39,8 +41,10 @@ export function AmaForm() {
   const t = copy[lang];
   const [value, setValue] = useState("");
   const challenge = useRef<TurnstileInstance>(null);
+  const [token, setToken] = useState("");
   const [result, action, pending] = useActionState(async (previous: Awaited<ReturnType<typeof submitQuestion>>, data: FormData) => {
     const next = await submitQuestion(previous, data);
+    setToken("");
     challenge.current?.reset();
     if (next === "sent") setValue("");
     return next;
@@ -74,8 +78,17 @@ export function AmaForm() {
             className="w-full resize-y rounded-2xl border border-(--v4-line) bg-(--v4-bg) p-4 text-base focus-visible:outline-2 focus-visible:outline-(--v4-acc)"
           />
           <p id="ama-privacy" className="text-sm leading-relaxed text-(--v4-muted)">{t.privacy}</p>
-          {siteKey && <Turnstile ref={challenge} siteKey={siteKey} options={{ size: "flexible", theme: "auto" }} />}
-          <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-full bg-(--v4-acc) px-5 font-semibold text-(--v4-acc-ink) disabled:opacity-60">
+          {siteKey && (
+            <>
+              <Turnstile ref={challenge} siteKey={siteKey}
+                options={{ size: "flexible", theme: "auto", responseField: false, refreshExpired: "auto" }}
+                onSuccess={setToken} onExpire={() => setToken("")} onError={() => setToken("")}
+                onTimeout={() => setToken("")}
+              />
+              <input type="hidden" name="cf-turnstile-response" value={token} />
+            </>
+          )}
+          <button type="submit" disabled={pending || Boolean(siteKey && !token)} className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-full bg-(--v4-acc) px-5 font-semibold text-(--v4-acc-ink) disabled:opacity-60">
             {pending ? t.pending : t.send} <Send aria-hidden size={16} />
           </button>
           <p role="status" className="text-sm font-medium text-(--v4-acc-text)">{result && t[result]}</p>
