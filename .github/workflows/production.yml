@@ -1,0 +1,82 @@
+name: Verify and deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: elfrontend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: bash cloudflare/ama/test-local.sh
+
+  production:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: Production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      AMA_WORKER_URL: ${{ vars.AMA_WORKER_URL }}
+      AMA_WORKER_TOKEN: ${{ secrets.AMA_WORKER_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - name: Check deployment configuration
+        run: |
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN AMA_WORKER_URL AMA_WORKER_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing production configuration: $name"
+              exit 1
+            fi
+          done
+          if [[ ! "$AMA_WORKER_TOKEN" =~ ^[0-9a-f]{64}$ || "$AMA_WORKER_URL" != https://* ]]; then
+            echo "::error::Use a 64-character hex Worker token and an HTTPS Worker URL"
+            exit 1
+          fi
+      - name: Prepare D1 database
+        run: node cloudflare/ama/prepare-deploy.mjs
+      - name: Apply D1 migrations
+        run: npx --yes wrangler@4.170.0 d1 migrations apply AMA_DB --remote --config cloudflare/ama/wrangler.production.json
+      - name: Deploy Worker
+        run: |
+          umask 077
+          secrets_file="$(mktemp)"
+          trap 'rm -f "$secrets_file"' EXIT
+          node -e 'process.stdout.write(JSON.stringify({AMA_WORKER_TOKEN:process.env.AMA_WORKER_TOKEN}))' > "$secrets_file"
+          npx --yes wrangler@4.170.0 deploy --config cloudflare/ama/wrangler.production.json --secrets-file "$secrets_file"
+      - name: Verify deployed Worker
+        run: node cloudflare/ama/smoke.mjs
+      - name: Deploy Vercel production
+        run: |
+          npx --yes vercel@68.0.0 deploy --prod --yes --token "$VERCEL_TOKEN" \
+            --env "AMA_WORKER_URL=$AMA_WORKER_URL" \
+            --env "AMA_WORKER_TOKEN=$AMA_WORKER_TOKEN"
