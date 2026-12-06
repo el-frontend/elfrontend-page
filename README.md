@@ -1,48 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ElFrontend
 
-## Getting Started
+The personal website and developer education platform of Carlos Chao (ElFrontend), focused on modern web development and the Spanish-speaking developer community.
 
-First, run the development server:
+[Visit ElFrontend](https://elfrontend.com) · [YouTube](https://youtube.com/@ElFrontend)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
+## Technical overview
+
+- Next.js 16 App Router, React 19 and TypeScript.
+- Velite for the content build pipeline and Tailwind CSS for styling.
+- Turso / libSQL for database-backed features.
+- AI SDK provider integrations.
+- Resend and Cloudflare Turnstile for the anonymous question workflow.
+
+## Local development
+
+Use Node.js 24 and the pnpm version declared in `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The development script runs the content watcher and Next.js together. Consult [env.example](env.example) for service configuration; features requiring credentials may not work until configured. Do not commit secrets.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```sh
+pnpm build
+pnpm start
+```
 
-## Learn More
+The build generates content before building Next.js.
 
-To learn more about Next.js, take a look at the following resources:
+## Project structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Path | Purpose |
+| --- | --- |
+| [src/app](src/app) | App Router routes and API endpoints |
+| [data](data) | Project content and data |
+| [migrations](migrations) | Database migrations |
+| [public](public) | Static assets |
+| [docs](docs) | Project documentation |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Anonymous questions (`/ama`)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-
-## Tools
-
-### Database Turso
-
-- [Turso](https://turso.io)
-- [Migrations](https://turso.tech/blog/database-migrations-with-geni)
-## Preguntas anónimas (`/ama`)
+The following operational instructions are retained in Spanish:
 
 Aplica la migración `migrations/1796136000_ama_questions.up.sql` a la base de datos
 Turso y configura las variables de `env.example`. Genera la clave de la bandeja
