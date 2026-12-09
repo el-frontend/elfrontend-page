@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { z } from "zod";
 import { SITE_URL } from "@/lib/metadata";
 import { inboxPath, QUESTION_LIMIT } from "./constants";
+import { saveQuestion } from "./queries";
 import { adminKey, closeAmaSession, matchesSecret, openAmaSession } from "./session";
 
 type ChallengeFailure = "challenge" | "challengeUnavailable";
@@ -54,22 +55,9 @@ export async function submitQuestion(_: Submission, data: FormData): Promise<Sub
 
   const id = randomUUID();
   try {
-    const { turso } = await import("@/server/db/client");
-    await turso.execute({
-      sql: "INSERT INTO ama_questions (id, question, created_at) VALUES (?, ?, ?)",
-      args: [id, question.data, new Date().toISOString()],
-    });
+    await saveQuestion(id, question.data);
   } catch (error) {
-    const code = error instanceof Error && "code" in error && typeof error.code === "string"
-      ? error.code
-      : "UNKNOWN";
-    const missingTable = error instanceof Error && error.message.includes("no such table: ama_questions");
-    console.error("AMA question could not be saved", {
-      id,
-      code,
-      reason: missingTable ? "AMA_MIGRATION_REQUIRED" :
-        process.env.TURSO_DATABASE_URL?.trim() ? "DATABASE_WRITE_FAILED" : "TURSO_DATABASE_URL_MISSING",
-    });
+    console.error("AMA question could not be saved", id, error);
     return "error";
   }
 
